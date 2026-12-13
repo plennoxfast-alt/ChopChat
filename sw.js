@@ -1,4 +1,4 @@
-const CACHE_NAME = "chopchat-v1";
+const CACHE_NAME = "chopchat-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
