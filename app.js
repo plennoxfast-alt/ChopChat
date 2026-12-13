@@ -22,15 +22,49 @@ const fakeCallerNames = ["Pigeon Parcel Co.", "Moonbeam Pickle Lab", "Intergalac
 const root = document.querySelector("#view-root");
 const modalRoot = document.querySelector("#modal-root");
 const toastEl = document.querySelector("#toast");
-let activeView = "messages";
-let activePerson = "maya";
+let activeView = localStorage.getItem("chopchat-view") || "messages";
+let activePerson = localStorage.getItem("chopchat-person") || "maya";
 let datingIndex = 0;
 let clipIndex = 0;
 let toastTimer;
 let activeFilter = "All";
 let datingCategory = "everyone";
 let previousFakeNumber = -1;
-const sentMessages = Object.fromEntries(people.map(person => [person.id, []]));
+let mobileChatOpen = false;
+let sentMessages;
+let deferredInstallPrompt = null;
+let windowSettings;
+let cameraStream = null;
+
+try {
+  windowSettings = JSON.parse(localStorage.getItem("chopchat-window-settings")) || {};
+} catch {
+  windowSettings = {};
+}
+
+const voicePresets = [
+  { id: "aria", name: "Aria", gender: "Female", language: "English", pitch: 1.28, rate: 1.02 },
+  { id: "nova", name: "Nova", gender: "Female", language: "English", pitch: 1.52, rate: 0.96 },
+  { id: "luna", name: "Luna", gender: "Female", language: "Spanish", pitch: 1.18, rate: 0.92 },
+  { id: "atlas", name: "Atlas", gender: "Male", language: "English", pitch: 0.72, rate: 0.98 },
+  { id: "kai", name: "Kai", gender: "Male", language: "English", pitch: 0.56, rate: 1.06 },
+  { id: "rio", name: "Rio", gender: "Male", language: "Portuguese", pitch: 0.82, rate: 0.88 },
+];
+
+try {
+  sentMessages = JSON.parse(localStorage.getItem("chopchat-messages")) || {};
+} catch {
+  sentMessages = {};
+}
+for (const person of people) {
+  if (!Array.isArray(sentMessages[person.id])) sentMessages[person.id] = [];
+}
+
+function saveState() {
+  localStorage.setItem("chopchat-messages", JSON.stringify(sentMessages));
+  localStorage.setItem("chopchat-view", activeView);
+  localStorage.setItem("chopchat-person", activePerson);
+}
 
 function avatar(person, size = "") {
   return `<span class="person-avatar ${size}"><img src="${person.image}" alt="" />${person.online ? '<i class="online-dot"></i>' : ""}</span>`;
@@ -48,19 +82,23 @@ function heading(kicker, title, description, button = "") {
 function renderMessages() {
   setHeader("Messages", "Inbox");
   const person = people.find(item => item.id === activePerson) || people[0];
+  const settings = windowSettings[activePerson] || {};
+  const chatStyle = settings.background
+    ? ` style="--chat-background:url('${settings.background}')"`
+    : "";
   const filtered = conversations.filter(item => {
     const matchesSearch = item.name.toLowerCase().includes(document.querySelector("#global-search").value.toLowerCase());
     const matchesFilter = activeFilter === "All" || (activeFilter === "Unread" ? item.unread : item.online);
     return matchesSearch && matchesFilter;
   });
   root.innerHTML = `${heading("YOUR PEOPLE", "Messages", "Your conversations, all in one place.", '<button class="button primary" data-action="new-message"><span class="button-icon">＋</span> New message</button>')}
-    <section class="inbox-layout" aria-label="Messages inbox">
+    <section class="inbox-layout ${mobileChatOpen ? "mobile-chat" : ""}" aria-label="Messages inbox">
       <aside class="inbox-list"><div class="list-header"><strong>Inbox</strong><button class="compose" data-action="new-message" aria-label="Compose message">＋</button></div>
         <div class="filter-row">${["All", "Unread", "Online"].map(filter => `<button class="filter-chip ${activeFilter === filter ? "selected" : ""}" data-filter="${filter}">${filter}</button>`).join("")}</div>
         <div>${filtered.length ? filtered.map(item => `<button class="conversation ${item.id === activePerson ? "selected" : ""}" data-person="${item.id}">${avatar(item)}<span class="conversation-copy"><span class="conversation-top"><strong>${item.name}</strong><time>${item.time}</time></span><span class="conversation-bottom"><span>${item.preview}</span>${item.unread ? `<i class="unread">${item.unread}</i>` : ""}</span></span></button>`).join("") : '<div class="empty-state">No conversations found.</div>'}</div>
       </aside>
       <section class="chat-panel" aria-label="Chat with ${person.name}">
-        <header class="chat-header">${avatar(person)}<div class="chat-user"><strong>${person.name}</strong><small>${person.online ? "● Online now" : "Last seen recently"}</small></div><div class="chat-tools"><button data-call="audio" aria-label="Start audio call">⌕</button><button data-call="video" aria-label="Start video call">▣</button><button data-action="chat-info" aria-label="Conversation details">···</button></div></header>
+        <header class="chat-header"><button class="mobile-back" data-action="mobile-inbox" aria-label="Back to conversations">‹</button>${avatar(person)}<div class="chat-user"><strong>${person.name}</strong><small>${person.online ? "● Online now" : "Last seen recently"}</small></div><div class="chat-tools"><button data-call="audio" aria-label="Start audio call">⌕</button><button data-call="video" aria-label="Start video call">▣</button><button data-action="chat-info" aria-label="Conversation details">···</button></div></header>
         <div class="chat-body" id="chat-body"><div class="date-divider">Today</div>${[...person.messages, ...sentMessages[person.id]].map(message => `<div class="message ${message.mine ? "mine" : ""}"><div class="message-bubble">${escapeHtml(message.text)}</div><time>${message.time}</time></div>`).join("")}</div>
         <form class="chat-composer" id="message-form"><button type="button" class="composer-tool" data-action="attach" aria-label="Attach a photo">＋</button><input id="message-input" autocomplete="off" placeholder="Write a message..." aria-label="Write a message" /><button type="button" class="composer-tool" data-action="emoji" aria-label="Add emoji">☺</button><button class="send-button" aria-label="Send message">➤</button></form>
       </section>
@@ -124,6 +162,7 @@ function sendMessage(event) {
   const text = input.value.trim();
   if (!text) return;
   sentMessages[activePerson].push({ text, time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), mine: true });
+  saveState();
   renderMessages();
   root.querySelector("#message-input").focus();
   showToast("Message added to this demo conversation.");
@@ -142,8 +181,60 @@ function openModal(title, copy, person, primary = "Got it", secondary = "") {
   modalRoot.querySelector(".modal-close").focus();
 }
 
+function openNewMessageModal() {
+  modalRoot.innerHTML = `<div class="modal-backdrop" data-close-modal><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" data-close-modal aria-label="Close">×</button><div class="eyebrow">NEW CONVERSATION</div><h2 id="modal-title">Choose someone</h2><div class="new-message-list">${people.map(person => `<button class="new-message-person" data-start-message="${person.id}">${avatar(person)}<span><strong>${person.name}</strong><small>${person.city}</small></span></button>`).join("")}</div></section></div>`;
+  modalRoot.querySelector(".modal-close").focus();
+}
+
+function previewAiVoice() {
+  if (!("speechSynthesis" in window)) {
+    showToast("Voice preview is not supported by this browser.");
+    return;
+  }
+  const index = Number(modalRoot.querySelector("#voice-select").value);
+  const preset = voicePresets[index];
+  const script = modalRoot.querySelector("#call-script").value.trim();
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(script || "Hello from ChopChat.");
+  utterance.pitch = preset.pitch;
+  utterance.rate = preset.rate;
+  speechSynthesis.speak(utterance);
+  showToast(`Previewing ${preset.name}'s voice.`);
+}
+
+async function placeAiCall() {
+  const destination = modalRoot.querySelector("#destination-number").value.trim();
+  const script = modalRoot.querySelector("#call-script").value.trim();
+  const consent = modalRoot.querySelector("#call-consent").checked;
+  const index = Number(modalRoot.querySelector("#voice-select").value);
+  if (!consent) {
+    showToast("Confirm consent before placing a call.");
+    return;
+  }
+  if (!/^\+[1-9]\d{7,14}$/.test(destination)) {
+    showToast("Enter the destination in international format, such as +12025550100.");
+    return;
+  }
+  if (!script) {
+    showToast("Enter a call script.");
+    return;
+  }
+  try {
+    const response = await fetch("/api/call", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ destination, script, voiceIndex: index, consent: true })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "The call could not be placed.");
+    openModal("Call started", `ChopChat started call SID ${result.callSid}. The recipient will see the configured Twilio number, not a spoofed caller ID.`, null, "Done");
+  } catch (error) {
+    openModal("Twilio is not configured", `${error.message}\n\nSet TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER, and TWILIO_WEBHOOK_BASE_URL, then run ChopChat from the Node server.`, null, "Got it");
+  }
+}
+
 function openFakeCallGenerator() {
-  modalRoot.innerHTML = `<div class="modal-backdrop" data-close-modal><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" data-close-modal aria-label="Close">×</button><div class="eyebrow">APP-ONLY SIMULATION</div><h2 id="modal-title">Fake-call name generator</h2><p>Choose a silly, made-up caller name for a local preview. It cannot change caller ID or place a call.</p><label class="fake-name-label" for="fake-name-select">Choose a fictional name</label><select class="fake-name-select" id="fake-name-select">${fakeCallerNames.map(name => `<option>${name}</option>`).join("")}</select><div class="modal-actions"><button class="button" data-action="random-fake-name">Generate random name</button><button class="button primary" data-action="preview-fake-call">Preview fake call</button></div><div class="disclaimer">No phone number is masked, no company is impersonated, and nothing leaves ChopChat.</div></section></div>`;
+  modalRoot.innerHTML = `<div class="modal-backdrop" data-close-modal><section class="modal call-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" data-close-modal aria-label="Close">×</button><div class="eyebrow">ROLEPLAY CALL</div><h2 id="modal-title">AI voice call</h2><p>Send a clearly labeled roleplay call through Twilio. Your Twilio number remains visible; ChopChat never spoofs caller ID or impersonates a real business.</p><label class="fake-name-label" for="destination-number">Destination phone number</label><input class="fake-name-select" id="destination-number" type="tel" autocomplete="tel" placeholder="+1 202 555 0100" /><label class="fake-name-label" for="fake-name-select">Caller role</label><select class="fake-name-select" id="fake-name-select">${fakeCallerNames.map(name => `<option>${name}</option>`).join("")}</select><label class="fake-name-label" for="voice-select">AI voice</label><select class="fake-name-select" id="voice-select">${voicePresets.map((voice, index) => `<option value="${index}">${voice.name} · ${voice.gender} · ${voice.language}</option>`).join("")}</select><label class="fake-name-label" for="call-script">Call script</label><textarea class="call-script" id="call-script" rows="3">Hello! This is a fictional ChopChat roleplay call. There is no real business or emergency purpose.</textarea><label class="consent-row"><input id="call-consent" type="checkbox" /> I have permission to call this number and will not use this for impersonation or harassment.</label><div class="modal-actions"><button class="button" data-action="preview-ai-voice">Preview voice</button><button class="button primary" data-action="place-ai-call">Place call</button></div><div class="disclaimer">Requires a configured Twilio account, a Twilio phone number, and a server deployment. No real calls are placed until consent and provider configuration are valid.</div></section></div>`;
   modalRoot.querySelector(".modal-close").focus();
 }
 
@@ -153,12 +244,15 @@ document.addEventListener("click", event => {
   const nav = event.target.closest("[data-view]");
   if (nav) {
     activeView = nav.dataset.view;
+    saveState();
     render();
     return;
   }
   const conversation = event.target.closest("[data-person]");
   if (conversation) {
     activePerson = conversation.dataset.person;
+    mobileChatOpen = true;
+    saveState();
     renderMessages();
     return;
   }
@@ -202,6 +296,16 @@ document.addEventListener("click", event => {
     showToast(`You liked ${person.name}'s profile.`);
     return;
   }
+  const startMessage = event.target.closest("[data-start-message]");
+  if (startMessage) {
+    activePerson = startMessage.dataset.startMessage;
+    activeView = "messages";
+    mobileChatOpen = true;
+    modalRoot.innerHTML = "";
+    saveState();
+    render();
+    return;
+  }
   if (event.target.matches("[data-close-modal]")) {
     modalRoot.innerHTML = "";
     return;
@@ -209,8 +313,11 @@ document.addEventListener("click", event => {
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (!action) return;
   const actions = {
-    "new-message": () => openModal("Start a conversation", "Pick someone from your people list to send them a message.", null, "Got it"),
+    "new-message": () => openNewMessageModal(),
     "profile": () => openModal("Your profile", "Your ChopChat profile and account settings would live here.", null, "Done"),
+    "notification": () => openModal("Notifications", "No new notifications. Maya Chen and Jordan Lee are active in your inbox."),
+    "install-app": () => installApp(),
+    "mobile-inbox": () => { mobileChatOpen = false; renderMessages(); },
     "chat-info": () => openModal("Conversation details", `You're chatting with ${getPerson(activePerson).name}. This preview uses fictional demo profiles.`, getPerson(activePerson)),
     "attach": () => showToast("Photo sharing will be available when connected to a media service."),
     "emoji": () => { const input = root.querySelector("#message-input"); if (input) { input.value += " 🙂"; input.focus(); } },
@@ -220,6 +327,8 @@ document.addEventListener("click", event => {
     "dating-refresh": () => { datingIndex = (datingIndex + 1) % Math.max(people.length, 1); renderDating(); showToast("Showing more people you might like."); },
     "start-call": () => openModal("Start a call", "Choose a person to start an audio or video call. Live calling needs a media service.", getPerson(activePerson), "Got it"),
     "fake-call": () => openFakeCallGenerator(),
+    "preview-ai-voice": () => previewAiVoice(),
+    "place-ai-call": () => placeAiCall(),
     "random-fake-name": () => {
       const select = modalRoot.querySelector("#fake-name-select");
       const options = fakeCallerNames.filter(name => name !== select.value);
@@ -251,13 +360,42 @@ document.querySelector("#global-search").addEventListener("keydown", event => {
     event.preventDefault();
     event.currentTarget.focus();
   }
-  if (event.key === "Escape") event.currentTarget.value = "";
+  if (event.key === "Escape") {
+    event.currentTarget.value = "";
+    if (activeView === "messages") renderMessages();
+  }
 });
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") modalRoot.innerHTML = "";
 });
 
 render();
+
+function installApp() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.finally(() => {
+      deferredInstallPrompt = null;
+      document.querySelector("#install-button").hidden = true;
+    });
+  } else {
+    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    openModal(
+      "Install ChopChat",
+      isIos
+        ? "In Safari, tap Share, then choose Add to Home Screen."
+        : "Open this page in Chrome, then choose Install app or Add to Home screen.",
+      null,
+      "Got it"
+    );
+  }
+}
+
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  document.querySelector("#install-button").hidden = false;
+});
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
