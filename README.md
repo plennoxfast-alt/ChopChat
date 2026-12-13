@@ -1,4 +1,4 @@
-# ChopChat prototype
+# ChopChat
 
 A responsive, dependency-free front-end prototype for messaging, calls, dating, and short-video discovery.
 
