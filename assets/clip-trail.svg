@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 840">
+  <defs><linearGradient id="sky" y2="1"><stop stop-color="#173d61"/><stop offset=".5" stop-color="#9ebcbd"/><stop offset="1" stop-color="#e1c98f"/></linearGradient><linearGradient id="hill" y2="1"><stop stop-color="#538e83"/><stop offset="1" stop-color="#182e37"/></linearGradient></defs>
+  <rect width="540" height="840" fill="url(#sky)"/>
+  <circle cx="397" cy="169" r="64" fill="#f3e5b4" opacity=".88"/>
+  <path d="M0 368 157 176l92 130 116-171 175 226v239H0Z" fill="#395d69"/>
+  <path d="m93 254 64-78 58 82-48-29-27 21-24-9zM276 237l89-102 75 98-57-35-27 30-39-22z" fill="#e0e9df" opacity=".8"/>
+  <path d="M0 426c101-117 204-95 299-21 98-120 167-86 241 10v425H0Z" fill="url(#hill)"/>
+  <path d="M0 504c103-96 185-89 285-24 86-84 177-65 255 16v344H0Z" fill="#24443a"/>
+  <path d="M264 840c-19-145-111-217-42-337 38-66 78-100 86-162 53 67 11 124 1 167 82-32 120-83 145-159-1 103-45 166-119 214 81 15 129 55 205 138v139Z" fill="#baae81"/>
+  <g fill="#18382f"><path d="m39 480 36-123 37 123H39zm289-57 33-116 36 116h-69zm-240 97 25-97 28 97h-53zm324 4 28-105 33 105h-61z"/></g>
+</svg>

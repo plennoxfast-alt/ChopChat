@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 700">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#42305c"/><stop offset=".55" stop-color="#236878"/><stop offset="1" stop-color="#101625"/></linearGradient>
+    <linearGradient id="skin" x2=".7" y2="1"><stop stop-color="#f7cfad"/><stop offset="1" stop-color="#d89a78"/></linearGradient>
+    <linearGradient id="shirt" x2="1" y2="1"><stop stop-color="#93f0e2"/><stop offset="1" stop-color="#238ca5"/></linearGradient>
+    <radialGradient id="light"><stop stop-color="#e0aaff" stop-opacity=".56"/><stop offset="1" stop-color="#e0aaff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="700" fill="url(#bg)"/>
+  <circle cx="90" cy="135" r="170" fill="url(#light)"/>
+  <circle cx="426" cy="258" r="82" fill="#b5ecff" opacity=".12"/>
+  <path d="M34 700c17-143 92-225 223-225 127 0 206 82 222 225" fill="url(#shirt)"/>
+  <path d="M196 425h124v103c-31 47-93 47-124 0Z" fill="#c38468"/>
+  <path d="M119 293c-16-111 19-213 137-219 109-5 153 85 138 216l-15 93c-12 65-61 113-123 113-63 0-110-51-122-118Z" fill="url(#skin)"/>
+  <path d="M147 247c4-96 47-142 112-142 85 0 128 62 116 171l-12 52c-23-33-38-88-42-124-41 17-92 22-152 8-7 59-25 104-43 128Z" fill="#171721"/>
+  <path d="M185 260c20-13 38-13 56-3M277 257c19-11 39-9 55 5" fill="none" stroke="#4f342b" stroke-width="8" stroke-linecap="round"/>
+  <ellipse cx="216" cy="282" rx="8" ry="6" fill="#262b31"/><ellipse cx="308" cy="282" rx="8" ry="6" fill="#262b31"/>
+  <path d="M262 282c-4 30-12 45-7 52 4 5 13 5 20 1" fill="none" stroke="#b97962" stroke-width="5" stroke-linecap="round"/>
+  <path d="M231 359c17 15 40 15 59-1" fill="none" stroke="#a8515b" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="159" cy="332" r="6" fill="#ffe2cf"/><circle cx="352" cy="332" r="6" fill="#ffe2cf"/>
+  <path d="M166 561c26 21 55 31 90 31s69-11 97-33" fill="none" stroke="#d3ffff" stroke-opacity=".5" stroke-width="3"/>
+</svg>

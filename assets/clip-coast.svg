@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 840">
+  <defs><linearGradient id="sky" y2="1"><stop stop-color="#283d74"/><stop offset=".45" stop-color="#ec9d9a"/><stop offset="1" stop-color="#f8d3a7"/></linearGradient><linearGradient id="sea" y2="1"><stop stop-color="#4ab3c0"/><stop offset="1" stop-color="#153d55"/></linearGradient></defs>
+  <rect width="540" height="840" fill="url(#sky)"/>
+  <circle cx="282" cy="284" r="92" fill="#ffd7a3" opacity=".86"/>
+  <path d="M0 388c101-36 181 29 270 0s174-26 270 5v447H0Z" fill="url(#sea)"/>
+  <path d="M0 438c81-29 155 27 244 2s177-25 296 5M0 520c94-27 159 32 265 2s174-17 275 12M0 633c113-28 207 25 316-4s166-22 224 1" fill="none" stroke="#c1f3e8" stroke-opacity=".58" stroke-width="9"/>
+  <path d="M0 669c81 0 114 28 170 58 57 30 97 36 156 26 74-12 128-58 214-32v119H0Z" fill="#e7bc9a"/>
+  <path d="M0 716c107-20 177 46 278 48 101 2 155-53 262-28v104H0Z" fill="#bf8e82"/>
+  <path d="M60 382c56-30 108-21 151 4M348 394c44-21 92-24 145-3" fill="none" stroke="#fff0d4" stroke-opacity=".5" stroke-width="4"/>
+</svg>
