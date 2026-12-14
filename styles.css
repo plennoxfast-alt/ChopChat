@@ -340,3 +340,7 @@ body { background: radial-gradient(ellipse at 75% -20%, #071b2b 0, transparent 4
   .call-row { gap: 9px; padding: 10px; }
   .heading-buttons { display: grid; gap: 5px; }
 }
+    img {
+    max-width: 100%;
+    height: auto;
+            }
