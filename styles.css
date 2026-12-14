@@ -25,7 +25,7 @@ button { color: inherit; cursor: pointer; }
 .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; background: var(--accent); color: #201412; font: 700 20px "Space Grotesk", sans-serif; }
 .brand-mark span { color: white; }
 .rail-label { padding: 0 13px; color: #66656e; font-size: 9px; font-weight: 700; letter-spacing: 1.5px; }
-.primary-nav { display: grid; gap: 5px; margin-top: 12px; }
+.primary-nav { display: flex; gap: 5px; margin-top: 12px; }
 .nav-item { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 13px; border: 0; border-radius: 9px; padding: 0 13px; background: transparent; color: #a4a2ab; text-align: left; font-size: 13px; font-weight: 500; transition: .18s ease; }
 .nav-item:hover { background: #202025; color: var(--text); }
 .nav-item.active { background: #262329; color: #fff; }
@@ -46,7 +46,7 @@ button { color: inherit; cursor: pointer; }
 .more-dots { margin-left: auto; color: var(--muted); font-size: 20px; }
 .main-area { flex: 1; min-width: 0; }
 .topbar { height: 76px; display: flex; align-items: center; justify-content: space-between; padding: 0 36px; border-bottom: 1px solid var(--line); }
-.breadcrumb { display: flex; align-items: center; gap: 10px; color: #9997a0; font-size: 12px; }
+.breadcrumb { display: flex; align-items:\`margin-bottom:20px;\` center;
 .breadcrumb strong { color: var(--text); font-weight: 600; }
 .breadcrumb-slash { color: #55545c; }
 .topbar-actions { display: flex; align-items: center; gap: 17px; }
